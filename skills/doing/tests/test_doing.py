@@ -504,10 +504,11 @@ class WindowsStoreTests(InProcessCLI):
                     ledger = Path(home) / ".better-code" / "doing.md"
                     previous = ledger.read_bytes()
                     argument = "New task" if command == "task" else task_id
-                    with mock.patch.object(backend, "move_file", return_value=0):
-                        with mock.patch.object(backend.ctypes, "get_last_error",
-                                               return_value=5):
-                            result = self.run_main(home, command, argument)
+                    with mock.patch("time.sleep"):
+                        with mock.patch.object(backend, "move_file", return_value=0):
+                            with mock.patch.object(backend.ctypes, "get_last_error",
+                                                   return_value=5):
+                                result = self.run_main(home, command, argument)
                     self.assertEqual(result.returncode, 1)
                     self.assertEqual(result.stdout, "")
                     self.assertIn("may have been saved", result.stderr)
@@ -520,6 +521,62 @@ class WindowsStoreTests(InProcessCLI):
                                      [".doing.lock", "doing.md"])
                     retry = self.run_main(home, command, argument)
                     self.assertEqual(retry.returncode, 0, retry.stderr)
+
+    def test_replacement_waits_for_delete_shared_reader(self):
+        """Publish after a concurrent snapshot reader releases the old ledger."""
+        backend = sys.modules["windows_store"]
+        with tempfile.TemporaryDirectory() as home:
+            created = self.run_main(home, "task", "Existing task")
+            self.assertEqual(created.returncode, 0, created.stderr)
+            ledger = Path(home) / ".better-code" / "doing.md"
+            handle = backend.open_checked(ledger, share_delete=True)
+
+            def release_reader(delay):
+                """Release the snapshot at the first replacement retry."""
+                nonlocal handle
+                self.assertGreater(delay, 0)
+                backend.close_handle(handle)
+                handle = None
+
+            try:
+                with mock.patch("time.sleep", side_effect=release_reader) as sleep:
+                    result = self.run_main(home, "task", "New task")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                sleep.assert_called_once()
+            finally:
+                if handle is not None:
+                    backend.close_handle(handle)
+            shown = self.run_main(home, "show", "--json")
+            self.assertEqual(shown.returncode, 0, shown.stderr)
+            self.assertCountEqual(
+                [row["description"] for row in json.loads(shown.stdout)],
+                ["Existing task", "New task"],
+            )
+
+    def test_replacement_retries_only_transient_windows_errors(self):
+        """Bound contention retries and report other replacement errors immediately."""
+        backend = sys.modules["windows_store"]
+        for error in (5, 32, 123):
+            with self.subTest(error=error):
+                with tempfile.TemporaryDirectory() as home:
+                    with mock.patch.object(backend, "move_file", return_value=0) as move:
+                        with mock.patch.object(backend.ctypes, "get_last_error",
+                                               return_value=error):
+                            with mock.patch("time.sleep") as sleep:
+                                result = self.run_main(home, "task", "Unsaved task")
+                    self.assertEqual(result.returncode, 1)
+                    self.assertEqual(result.stdout, "")
+                    self.assertIn("may have been saved", result.stderr)
+                    if error in (5, 32):
+                        self.assertGreater(move.call_count, 1)
+                        self.assertLessEqual(move.call_count, 10)
+                        self.assertEqual(sleep.call_count, move.call_count - 1)
+                        self.assertLessEqual(
+                            sum(call.args[0] for call in sleep.call_args_list), 2,
+                        )
+                    else:
+                        move.assert_called_once()
+                        sleep.assert_not_called()
 
     def test_replacement_requests_write_through_after_content_sync(self):
         """Flush contents before requesting a same-directory write-through move."""
