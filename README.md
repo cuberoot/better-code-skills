@@ -63,9 +63,7 @@ upstream issue and an adjacent explanation. It covers build systems,
 configuration, and tooling as well as application code. If upstream filing is
 blocked, report the limitation and keep the missing reference explicit.
 
-Invoke `better-code:finish-session` before exiting to reconcile owned tasks,
-check for durable learning, and report remaining changes. It doesn't require
-a particular memory provider or authorize committing, pushing, or merging.
+For an explicit closeout before exiting, see [Finish a session](#finish-a-session).
 
 If you previously installed standalone copies of these skills, remove or disable
 the duplicates to avoid ambiguous skill names.
@@ -152,6 +150,41 @@ Invoking the skill without arguments or with `show` lists open work; `show all`
 includes completed work. If the current task
 can't be identified safely, the agent asks which task to complete. Session and
 tmux details are recorded only when available.
+
+## Finish a session
+
+Before exiting or handing work to another session, explicitly invoke
+`better-code:finish-session`. Doing's automatic tracking and completion checks
+do not replace this session-wide review of unfinished work, reusable learning,
+and local changes.
+
+In Copilot, run:
+
+```text
+/better-code:finish-session
+```
+
+You can also ask the agent to finish the session and prepare a handoff.
+The skill:
+
+- Reconciles this session's owned tasks and linked delegates against verification
+  evidence. It marks completed deliverables done and leaves partial, blocked,
+  failed, and unfinished work open.
+- Reviews the session for reusable procedures, enduring guidance, and verified
+  facts. It reuses or updates relevant skills, rules, and available host memory
+  rather than creating duplicate guidance. It excludes temporary status, secrets,
+  and sensitive data from durable learning.
+- Checks local changes again after capturing learning, including untracked files
+  and memory metadata, and prepares a concise handoff.
+
+Check the handoff for unfinished task IDs and blockers, whether learning was
+saved and verified or needed no new artifact, and remaining local changes and
+publication status. Failed tracker or memory updates are reported explicitly.
+
+The skill does not require Scout or a particular memory provider, and it does
+not install one when none is available. Invoking it does not authorize commits,
+pushes, merges, releases, or deletion of work; those actions require separate
+authorization.
 
 ## Update
 
