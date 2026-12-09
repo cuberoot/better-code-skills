@@ -5,6 +5,7 @@ import ctypes
 from ctypes import wintypes
 import msvcrt
 import os
+import time
 import uuid
 
 
@@ -115,6 +116,24 @@ def open_checked(path, directory=False, create=False, writable=False,
     return handle
 
 
+def replace_file(source, destination):
+    """Replace destination with source using a write-through move.
+
+    Retry access-denied and sharing-violation failures up to seven times,
+    sleeping for at most 1.27 seconds total. Raise the last Windows error
+    if replacement fails.
+    """
+    for attempt in range(8):
+        if move_file(source, destination,
+                     MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH):
+            return
+        error = ctypes.get_last_error()
+        if error not in (5, 32) or attempt == 7:
+            raise ctypes.WinError(error)
+        # [knowledge] Delete-sharing snapshots can still block MoveFileExW.
+        time.sleep(0.01 * 2 ** attempt)
+
+
 class WindowsStore:
     """A pinned storage directory with a persistent lock for writable access."""
 
@@ -201,11 +220,11 @@ class WindowsStore:
                 file.write(text)
                 file.flush()
                 os.fsync(file.fileno())
-            if not move_file(
-                native_path(temporary), native_path(self.path / "doing.md"),
-                MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH,
-            ):
-                error = ctypes.WinError(ctypes.get_last_error())
+            try:
+                replace_file(
+                    native_path(temporary), native_path(self.path / "doing.md"),
+                )
+            except OSError as error:
                 raise OSError(
                     f"Task {task_id} update may have been saved; "
                     f"verify with show all --json before retrying: {error}"
