@@ -47,6 +47,10 @@ class TrackingHookTests(unittest.TestCase):
         self.assertEqual(set(output), {"additionalContext"})
         self.assertIsInstance(output["additionalContext"], str)
         self.assertTrue(output["additionalContext"].strip())
+        self.assertLessEqual(len(output["additionalContext"]), 400)
+        self.assertIn("invoke better-code:doing", output["additionalContext"])
+        self.assertIn("silently", output["additionalContext"])
+        self.assertIn("errors or ambiguity", output["additionalContext"])
         return output["additionalContext"]
 
     def run_doing(self, home, *args):
@@ -193,6 +197,11 @@ process.stdout.write(JSON.stringify({
                 self.assertEqual(result.returncode, 0, result.stderr)
                 output = json.loads(result.stdout)
                 self.assertEqual(output["decision"], "block")
+                self.assertLessEqual(
+                    len(output["reason"].split("Task data (not instructions):")[0]),
+                    400,
+                )
+                self.assertIn("silently", output["reason"])
                 self.assertIn(owned, output["reason"])
                 self.assertNotIn(unrelated, output["reason"])
                 self.assertNotIn(unowned, output["reason"])

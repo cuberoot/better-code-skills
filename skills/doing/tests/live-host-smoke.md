@@ -79,7 +79,8 @@ task ID. On native Windows, use `py -3` instead of `python3`.
 Run these checks in order:
 
 1. **Empty scope:** End a live turn without owned open work. Confirm the
-   completion callback returns `{}` and doesn't write the ledger.
+   completion callback returns `{}` and doesn't write the ledger. Confirm the
+   agent adds no tracking commentary to its response.
 2. **Owned unfinished work:** Create an owned task and an unrelated session's
    task. Ask the agent to stop with the owned deliverable explicitly blocked.
    Confirm the callback identifies only owned work, the host surfaces
@@ -91,7 +92,8 @@ Run these checks in order:
    doesn't supply the required guard; don't fake the field to get a pass.
 4. **Verified completion:** Complete a separate small deliverable. Confirm the
    agent verifies it, explicitly runs `done TASK_ID`, and a scoped helper read
-   confirms completion before the final success report.
+   confirms completion before the final success report. Confirm the agent
+   reports the deliverable and verification without narrating routine tracking.
 5. **Delegated handoff:** Start a real child and sibling through the host.
    Create parent-owned, child-owned, and sibling-owned fixture tasks; link
    delegates with `--parent-session-id PARENT_ID`. Confirm child stop feedback
@@ -105,6 +107,8 @@ Run these checks in order:
    test ledger. Trigger a real completion callback. Confirm visible
    helper-failure feedback, unchanged ledger bytes, and guard-based escape
    rather than an empty-task success or blocking loop.
+8. **Explicit list:** Ask the agent to display the Doing list. Confirm it shows
+   the ledger without starting or completing tasks.
 
 For `TASK_ID` and `PARENT_ID`, substitute saved IDs. If a host doesn't dispatch
 a required event or lacks a field, record that case as unsupported or failed

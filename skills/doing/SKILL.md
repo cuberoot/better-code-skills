@@ -20,6 +20,12 @@ already recorded keeps its ID when work continues or the session resumes. When
 that task is complete, mark its entry done. Never mark an incomplete task done
 because the session ended or the user changed topics.
 
+Perform routine tracking silently, including skill invocation, ledger reads,
+task creation, completion checks, and successful updates. User-facing replies
+describe the requested work and its results, not tracking activity. Report
+tracking errors and ask about ambiguous task ownership. Explicit list requests
+still display the ledger; delegated handoffs still include the required fields.
+
 If the saved ID is unavailable when continuing or resuming, inspect
 `show --json` and match the current session ID and task context before creating
 an entry. Reuse an identifiable existing entry; ask when the match is ambiguous.
