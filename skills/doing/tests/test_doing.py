@@ -559,6 +559,8 @@ class WindowsStoreTests(InProcessCLI):
         for error in (5, 32, 123):
             with self.subTest(error=error):
                 with tempfile.TemporaryDirectory() as home:
+                    created = self.run_main(home, "task", "Existing task")
+                    self.assertEqual(created.returncode, 0, created.stderr)
                     with mock.patch.object(backend, "move_file", return_value=0) as move:
                         with mock.patch.object(backend.ctypes, "get_last_error",
                                                return_value=error):
