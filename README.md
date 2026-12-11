@@ -1,6 +1,6 @@
 # Better Code skills
 
-Better Code is a collection of skills for GitHub Copilot CLI. It guides coding,
+Better Code is a collection of skills for GitHub Copilot CLI and OpenCode. It guides coding,
 contract drafting, writing, algorithm research, and work tracking. The skills depend on
 Superpowers and Technical Documentation; install both companions before using
 the Better Code plugin.
@@ -36,6 +36,19 @@ copilot plugin install better-code@better-code-marketplace
 Run `copilot skill list` to check that the plugin's seven skills are available.
 Copilot may display the short skill names in this list. Start a new Copilot
 session after installation.
+
+### OpenCode
+
+Add `better-code` to `plugins` in `opencode.jsonc` (OpenCode V2):
+
+```jsonc
+{
+  "plugins": ["better-code@git+https://github.com/stlab/better-code-skills.git"]
+}
+```
+
+See [`.opencode/INSTALL.md`](.opencode/INSTALL.md) for OpenCode V1, companion
+setup, and `doing` checkpoint notes.
 
 ## Skills
 
