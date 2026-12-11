@@ -4,6 +4,24 @@
   "description": "Skills for code, contracts, writing, and algorithm research",
   "type": "module",
   "main": ".opencode/plugins/better-code.js",
+  "keywords": [
+    "omp-plugin",
+    "pi-package",
+    "skills"
+  ],
+  "omp": {
+    "extensions": [
+      "./.omp/extensions/better-code.js"
+    ]
+  },
+  "pi": {
+    "extensions": [
+      "./.omp/extensions/better-code.js"
+    ],
+    "skills": [
+      "./skills"
+    ]
+  },
   "repository": "https://github.com/stlab/better-code-skills",
   "license": "BSL-1.0"
 }

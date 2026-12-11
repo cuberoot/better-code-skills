@@ -1,6 +1,6 @@
 # Better Code skills
 
-Better Code is a collection of skills for GitHub Copilot CLI and OpenCode. It guides coding,
+Better Code is a collection of skills for GitHub Copilot CLI, OpenCode, and Oh My Pi (`omp`). It guides coding,
 contract drafting, writing, algorithm research, and work tracking. The skills depend on
 Superpowers and Technical Documentation; install both companions before using
 the Better Code plugin.
@@ -49,6 +49,18 @@ Add `better-code` to `plugins` in `opencode.jsonc` (OpenCode V2):
 
 See [`.opencode/INSTALL.md`](.opencode/INSTALL.md) for OpenCode V1, companion
 setup, and `doing` checkpoint notes.
+
+### Oh My Pi (`omp`)
+
+Install via marketplace or directly from Git:
+
+```bash
+omp plugin marketplace add stlab/better-code-skills
+omp plugin install better-code@better-code-marketplace
+```
+
+See [`.omp/INSTALL.md`](.omp/INSTALL.md) for project-scoped installs, Git
+installs, and companion setup.
 
 ## Skills
 
