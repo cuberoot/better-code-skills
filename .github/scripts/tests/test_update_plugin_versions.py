@@ -23,8 +23,14 @@ class ReleaseVersionTests(unittest.TestCase):
         manifests.mkdir()
         self.plugin = manifests / "plugin.json"
         self.marketplace = manifests / "marketplace.json"
+        self.package = self.root / "package.json"
+        self.manifests = (self.plugin, self.marketplace, self.package)
         self.plugin.write_text(
             '{\n  "name": "better-code",\n  "version": "1.0.0"\n}\n',
+            encoding="utf-8",
+        )
+        self.package.write_text(
+            '{"name":"better-code","version":"1.0.0","type":"module"}\n',
             encoding="utf-8",
         )
         self.marketplace.write_text(
@@ -51,7 +57,7 @@ class ReleaseVersionTests(unittest.TestCase):
             check=False,
         )
 
-    def test_updates_both_manifests_and_preserves_other_metadata(self):
+    def test_updates_all_manifests_and_preserves_other_metadata(self):
         """Publish the release version without changing unrelated metadata."""
         for tag, version in (("v1.1.0", "1.1.0"), ("1.10.0", "1.10.0")):
             with self.subTest(tag=tag):
@@ -71,59 +77,74 @@ class ReleaseVersionTests(unittest.TestCase):
                         ],
                     },
                 )
+                self.assertEqual(
+                    json.loads(self.package.read_text(encoding="utf-8")),
+                    {"name": "better-code", "version": version, "type": "module"},
+                )
 
     def test_rerun_does_not_rewrite_manifests(self):
         """Leave already-published manifests byte-for-byte unchanged."""
         result = self.run_update("v1.1.0")
         self.assertEqual(result.returncode, 0, result.stderr)
         before = [(path.read_bytes(), path.stat().st_mtime_ns)
-                  for path in (self.plugin, self.marketplace)]
+                  for path in self.manifests]
         result = self.run_update("v1.1.0")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
             [(path.read_bytes(), path.stat().st_mtime_ns)
-             for path in (self.plugin, self.marketplace)],
+             for path in self.manifests],
             before,
         )
 
     def test_invalid_tags_fail_without_writes(self):
         """Reject non-stable or malformed versions before updating files."""
-        before = [path.read_bytes() for path in (self.plugin, self.marketplace)]
+        before = [path.read_bytes() for path in self.manifests]
         for tag in ("v1.2", "v01.2.3", "v1.2.3-rc.1", "v1.2.3+build", "bad", ""):
             with self.subTest(tag=tag):
                 result = self.run_update(tag)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("Invalid stable version", result.stderr)
                 self.assertEqual(
-                    [path.read_bytes() for path in (self.plugin, self.marketplace)],
+                    [path.read_bytes() for path in self.manifests],
                     before,
                 )
 
-    def test_downgrade_of_either_manifest_fails_without_writes(self):
-        """Reject stale releases without partially updating the other file."""
-        for path in (self.plugin, self.marketplace):
+    def test_downgrade_of_any_manifest_fails_without_writes(self):
+        """Reject stale releases without partially updating any manifest."""
+        for path in self.manifests:
             with self.subTest(path=path.name):
                 original = path.read_text(encoding="utf-8")
                 path.write_text(original.replace("1.0.0", "1.10.0"), encoding="utf-8")
-                before = [item.read_bytes() for item in (self.plugin, self.marketplace)]
+                before = [item.read_bytes() for item in self.manifests]
                 result = self.run_update("v1.2.0")
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("downgrade", result.stderr)
                 self.assertEqual(
-                    [item.read_bytes() for item in (self.plugin, self.marketplace)],
+                    [item.read_bytes() for item in self.manifests],
                     before,
                 )
                 path.write_text(original, encoding="utf-8")
 
+    def test_invalid_package_version_fails_without_writes(self):
+        """Validate the package version before updating any manifest."""
+        self.package.write_text(
+            '{"name":"better-code","version":"1.2.3-rc.1"}\n', encoding="utf-8"
+        )
+        before = [path.read_bytes() for path in self.manifests]
+        result = self.run_update("v1.3.0")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Invalid stable version", result.stderr)
+        self.assertEqual([path.read_bytes() for path in self.manifests], before)
+
     def test_missing_marketplace_entry_fails_without_writes(self):
         """Report a missing plugin rather than updating only one manifest."""
         self.marketplace.write_text('{"plugins": []}\n', encoding="utf-8")
-        before = [path.read_bytes() for path in (self.plugin, self.marketplace)]
+        before = [path.read_bytes() for path in self.manifests]
         result = self.run_update("v1.1.0")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("exactly one better-code entry", result.stderr)
         self.assertEqual(
-            [path.read_bytes() for path in (self.plugin, self.marketplace)],
+            [path.read_bytes() for path in self.manifests],
             before,
         )
 

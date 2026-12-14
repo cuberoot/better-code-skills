@@ -40,6 +40,10 @@ class PublicationTests(unittest.TestCase):
             '{"plugins":[{"name":"better-code","version":"1.0.0"}]}\n',
             encoding="utf-8",
         )
+        (self.publisher / "package.json").write_text(
+            '{"name":"better-code","version":"1.0.0","type":"module"}\n',
+            encoding="utf-8",
+        )
         script = self.publisher / ".github/scripts/update-plugin-versions.py"
         script.parent.mkdir(parents=True)
         shutil.copyfile(UPDATER, script)
@@ -108,11 +112,14 @@ class PublicationTests(unittest.TestCase):
                      **self.race_env),
         )
 
-    def remote_version(self):
-        """Return the version currently published on the remote default branch."""
+    def remote_version(self, manifest=".claude-plugin/plugin.json"):
+        """Return the selected top-level version on the remote default branch.
+
+        Time and space are linear in the manifest's size.
+        """
         return json.loads(self.git(
             self.root, "--git-dir", str(self.remote), "show",
-            "main:.claude-plugin/plugin.json",
+            f"main:{manifest}",
         ))["version"]
 
     def test_retries_after_merge_and_preserves_concurrent_commit(self):
@@ -122,6 +129,7 @@ class PublicationTests(unittest.TestCase):
         result = self.publish()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(self.remote_version(), "1.1.0")
+        self.assertEqual(self.remote_version("package.json"), "1.1.0")
         self.assertEqual(
             self.git(self.root, "--git-dir", str(self.remote), "show",
                      "main:concurrent.txt"),
@@ -142,6 +150,7 @@ class PublicationTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("downgrade", result.stderr)
         self.assertEqual(self.remote_version(), "2.0.0")
+        self.assertEqual(self.remote_version("package.json"), "2.0.0")
 
     def test_retry_exhaustion_fails_explicitly_after_three_attempts(self):
         """Bound repeated concurrent push failures and leave the remote intact."""
@@ -152,6 +161,7 @@ class PublicationTests(unittest.TestCase):
         self.assertEqual(self.attempts.read_text(encoding="utf-8").splitlines(),
                          ["race", "race", "race"])
         self.assertEqual(self.remote_version(), "1.0.0")
+        self.assertEqual(self.remote_version("package.json"), "1.0.0")
 
 
 if __name__ == "__main__":

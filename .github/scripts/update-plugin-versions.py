@@ -1,4 +1,4 @@
-"""Synchronize both manifests from a stable release tag, such as `v1.1.0`."""
+"""Synchronize plugin and package manifests from a stable release tag."""
 
 import argparse
 import json
@@ -17,9 +17,9 @@ def _parse_version(version: str) -> tuple[int, ...]:
 
 
 def main() -> None:
-    """Update both manifest versions from the command-line release tag.
+    """Update all manifest versions from the command-line release tag.
 
-    Reject invalid versions and downgrades before writing either manifest.
+    Reject invalid versions and downgrades before writing any manifest.
     Leave files unchanged when their versions already match. Time and space
     are linear in the combined manifest and tag sizes.
     """
@@ -31,8 +31,10 @@ def main() -> None:
         release_version = _parse_version(version)
         plugin_path = Path(".claude-plugin/plugin.json")
         marketplace_path = Path(".claude-plugin/marketplace.json")
+        package_path = Path("package.json")
         plugin = json.loads(plugin_path.read_text(encoding="utf-8"))
         marketplace = json.loads(marketplace_path.read_text(encoding="utf-8"))
+        package = json.loads(package_path.read_text(encoding="utf-8"))
         entries = [entry for entry in marketplace["plugins"]
                    if entry["name"] == "better-code"]
         if len(entries) != 1:
@@ -40,6 +42,7 @@ def main() -> None:
         manifests = (
             (plugin_path, plugin, plugin),
             (marketplace_path, marketplace, entries[0]),
+            (package_path, package, package),
         )
         for path, _, entry in manifests:
             if _parse_version(entry["version"]) > release_version:

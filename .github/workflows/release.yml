@@ -8,12 +8,14 @@ on:
       - .github/scripts/**
       - .github/workflows/release.yml
       - .claude-plugin/**
+      - package.json
   push:
     branches: [main]
     paths:
       - .github/scripts/**
       - .github/workflows/release.yml
       - .claude-plugin/**
+      - package.json
 
 permissions:
   contents: read
@@ -64,7 +66,7 @@ jobs:
               git checkout --detach FETCH_HEAD
               python .github/scripts/update-plugin-versions.py "$RELEASE_TAG"
             fi
-            git add -- .claude-plugin/plugin.json .claude-plugin/marketplace.json
+            git add -- .claude-plugin/plugin.json .claude-plugin/marketplace.json package.json
             if git diff --cached --quiet; then
               echo "Plugin versions already match the release."
               exit 0
