@@ -52,12 +52,16 @@ Add `better-code` to `plugin` in your V1 `opencode.json`:
 
 ## Updating and Pinning
 
-To pin a specific release tag, append `#vX.Y.Z` to the git spec:
+To pin a release that includes the OpenCode plugin, append its tag to the git spec:
 
 ```jsonc
 {
   "plugins": [
-    "better-code@git+https://github.com/stlab/better-code-skills.git#v1.3.1"
+    "better-code@git+https://github.com/stlab/better-code-skills.git#RELEASE_TAG"
   ]
 }
 ```
+
+Replace `RELEASE_TAG` with a published tag that contains
+`.opencode/plugins/better-code.js`. Tags through `v1.3.1` do not include the
+OpenCode plugin.
